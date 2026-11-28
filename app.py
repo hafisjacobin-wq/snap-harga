@@ -1,144 +1,62 @@
 import streamlit as st
-import urllib.parse
-import base64
-import requests
 import os
 from PIL import Image
-import io
+import google.generativeai as genai
 
-AFF = "https://s.shopee.com.my/1BOGIYlc2f"
-KEY = os.getenv("GEMINI_API_KEY", "")
+st.set_page_config(page_title="Snap Harga", page_icon="📸", layout="centered")
 
-st.set_page_config(
-    page_title="Snap Harga",
-    page_icon="📸",
-    layout="centered"
-)
 st.title("📸 Snap Harga")
-st.markdown("Snap dulu, check sini, baru beli.")
+st.caption("Snap gambar harga kedai, AI baca & bandingkan terus.")
 
-def kenal(img_bytes):
-    b64 = base64.b64encode(img_bytes).decode()
-    url = "https://generativelanguage.googleapis.com/"
-    url += "v1beta/models/gemini-1.5-flash:"
-    url += "generateContent?key=" + KEY
-    prompt = "Kenal pasti produk ini. "
-    prompt += "Jawab NAMA PRODUK sahaja. "
-    prompt += "Contoh: Milo 1kg"
-    body = {}
-    body["contents"] = [{
-        "parts": [
-            {"text": prompt},
-            {"inline_data": {
-                "mime_type": "image/jpeg",
-                "data": b64
-            }}
-        ]
-    }]
+# --- Setup Gemini ---
+api_key = os.getenv("GEMINI_API_KEY", "")
+ai_on = False
+model = None
+
+if api_key:
     try:
-        r = requests.post(url, json=body, timeout=20)
-        j = r.json()
-        t = j["candidates"][0]
-        t = t["content"]["parts"][0]["text"]
-        return t.strip()
-    except:
-        return None
+        genai.configure(api_key=api_key)
+        model = genai.GenerativeModel("gemini-2.0-flash")
+        ai_on = True
+    except Exception as e:
+        ai_on = False
 
-def banding(nama):
-    kw = urllib.parse.quote(nama)
-    st.markdown(f"### Ni {nama} kan?")
-    link1 = "https://shopee.com.my/search?keyword=" + kw
-    link2 = "https://www.lazada.com.my/catalog/?q=" + kw
-    link3 = "https://www.tiktok.com/search?q=" + kw
-    st.link_button(
-        "Check Kat SHOPEE",
-        link1,
-        use_container_width=True
-    )
-    st.link_button(
-        "Check Kat LAZADA",
-        link2,
-        use_container_width=True
-    )
-    st.link_button(
-        "Check Kat TIKTOK SHOP",
-        link3,
-        use_container_width=True
-    )
-
-st.markdown("### 1. Snap Barang Tu")
-pilih = st.segmented_control(
-    "",
-    ["Camera", "Gallery"],
-    default="Camera",
-    label_visibility="collapsed"
-)
-
-up = None
-if pilih == "Camera":
-    cam = st.camera_input(
-        "Snap",
-        label_visibility="collapsed"
-    )
-    if cam:
-        up = cam
+if ai_on:
+    st.success("✅ AI ON - Snap je, AI baca automatik")
 else:
-    f = st.file_uploader(
-        "Pilih gambar",
-        type=["jpg", "jpeg", "png", "webp"],
-        label_visibility="collapsed"
-    )
-    if f:
-        up = f
+    st.warning("⚠️ AI OFF - Masukkan GEMINI_API_KEY kat Render > Environment")
 
-if up:
-    b = up.getvalue()
-    img = Image.open(io.BytesIO(b))
-    img.thumbnail((800, 800))
-  st.image(img, width="stretch")
-    if not KEY:
-        nama = st.text_input(
-            "Barang apa ni?",
-            placeholder="Contoh: Milo 1kg"
-        )
+# --- Snap / Upload ---
+st.subheader("1. Snap Gambar")
+img_file = st.camera_input("Ambil gambar harga")
+if img_file is None:
+    img_file = st.file_uploader("Atau upload gambar", type=["jpg", "jpeg", "png"])
+
+if img_file is not None:
+    img = Image.open(img_file)
+    st.image(img, use_container_width=True)
+    st.subheader("2. Keputusan")
+
+    if ai_on:
+        with st.spinner("AI tengah baca gambar..."):
+            try:
+                prompt = (
+                    "Baca semua harga dalam gambar ini. "
+                    "Senaraikan nama barang dan harga RM. "
+                    "Jika ada harga murah / mahal, komen sikit. "
+                    "Jawab dalam Bahasa Melayu, ringkas dan jelas."
+                )
+                res = model.generate_content([prompt, img])
+                st.markdown("### 🤖 AI kata:")
+                st.write(res.text)
+            except Exception as e:
+                st.error(f"AI error: {e}")
+                st.info("Cuba snap sekali lagi. Kalau masih error, check API Key kat Render.")
     else:
-        with st.spinner("AI tengah tengok..."):
-            nama = kenal(b)
-        if nama:
-            st.success(f"AI kata: {nama}")
-            nama = st.text_input(
-                "Kalau salah, betulkan:",
-                value=nama
-            )
-        else:
-            nama = st.text_input(
-                "Barang apa ni?",
-                placeholder="Contoh: Milo 1kg"
-            )
-    if nama:
-        banding(nama)
-
-st.divider()
-st.markdown("### 2. Atau Taip Je")
-cepat = st.text_input(
-    "",
-    placeholder="Taip sini... Pampers M",
-    label_visibility="collapsed",
-    key="cepat"
-)
-if cepat:
-    banding(cepat)
+        st.info("AI belum ON. Isi dulu harga secara manual kat bawah.")
+        nama = st.text_input("Nama barang")
+        harga = st.number_input("Harga RM", min_value=0.0, step=0.1)
+        if st.button("Simpan"):
+            st.success(f"Simpan: {nama} - RM {harga:.2f}")
 else:
-    st.link_button(
-        "Terus Buka SHOPEE",
-        AFF,
-        use_container_width=True
-    )
-
-with st.expander("Disclaimer"):
-    st.caption(
-        "Snap Harga adalah platform perbandingan harga. "
-        "Harga online boleh berubah. "
-        "Kami tidak jual produk. "
-        "Sesetengah link adalah affiliate."
-    )
+    st.info("👆 Snap gambar dulu kat atas.")
