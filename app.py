@@ -95,7 +95,7 @@ if up:
     b = up.getvalue()
     img = Image.open(io.BytesIO(b))
     img.thumbnail((800, 800))
-    st.image(img, use_column_width=True)
+  st.image(img, width="stretch")
     if not KEY:
         nama = st.text_input(
             "Barang apa ni?",
