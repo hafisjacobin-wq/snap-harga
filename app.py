@@ -2,13 +2,12 @@ import streamlit as st
 import urllib.parse
 from PIL import Image
 
-SHOPEE_AFFILIATE = "https://s.shopee.com.my/1BOGIYlc2f"
+AFF_LINK = "https://s.shopee.com.my/1BOGIYlc2f"
 
 st.set_page_config(page_title="Snap Harga", page_icon="📸")
 st.title("📸 Snap Harga")
 st.caption("Snap barang kat kedai, banding Shopee vs Lazada vs TikTok Shop!")
 
-# DISCLAIMER - LETAK ATAS TERUS BIAR NAMPAK
 with st.expander("⚠️ Baca Disclaimer / Penafian - Tekan Sini", expanded=True):
     st.caption("""
     Snap Harga adalah platform perbandingan harga. Harga di Shopee, Lazada dan TikTok Shop adalah harga semasa dari penjual dan boleh berubah bila-bila masa.
@@ -19,14 +18,13 @@ with st.expander("⚠️ Baca Disclaimer / Penafian - Tekan Sini", expanded=True
 
 st.markdown(f"""
 <div style="background-color:#EE4D2D; padding:15px; border-radius:10px; text-align:center;">
-<a href="{SHOPEE_AFFILIATE}" target="_blank" style="color:white; font-size:18px; font-weight:bold; text-decoration:none;">🛒 CHECK HARGA KAT SHOPEE</a>
+<a href="{AFF_LINK}" target="_blank" style="color:white; font-size:18px; font-weight:bold; text-decoration:none;">🛒 CHECK HARGA KAT SHOPEE</a>
 </div>
 """, unsafe_allow_html=True)
 
 st.write("---")
 st.subheader("⚖️ Banding Harga - 3 Platform")
 
-# BANDING HARGA - SENTIASA NAMPAK, TAK PAYAH SNAP DULU
 nama_cepat = st.text_input("Taip nama barang nak banding cepat", placeholder="Contoh: Milo 1kg", key="cepat")
 if nama_cepat:
     kw = urllib.parse.quote(nama_cepat)
@@ -41,7 +39,7 @@ else:
     st.info("Taip nama barang kat atas tu, nanti 3 butang Shopee / Lazada / TikTok terus keluar.")
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.link_button("🟠 Shopee", SHOPPEE_AFFILIATE, use_container_width=True)
+        st.link_button("🟠 Shopee", AFF_LINK, use_container_width=True)
     with col2:
         st.link_button("🔵 Lazada", "https://www.lazada.com.my/", use_container_width=True)
     with col3:
